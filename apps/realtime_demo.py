@@ -7,6 +7,7 @@ from collections import deque
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+from matplotlib.widgets import Slider
 
 # Reserve plain S for triggering shocks while retaining Ctrl+S to save.
 mpl.rcParams["keymap.save"] = ["ctrl+s"]
@@ -19,6 +20,7 @@ from global_financial_dynamics.state import FinancialState
 
 DEFAULT_TIMESTEP = 0.0025
 DEFAULT_STEPS_PER_FRAME = 4
+DEFAULT_SHOCK_SEVERITY = 1.0
 DISPLAY_WINDOW_YEARS = 5.0
 MAX_HISTORY_SAMPLES = 6000
 
@@ -61,6 +63,7 @@ class RealtimeFinancialDemo:
 
         self.running = True
         self.steps_per_frame = DEFAULT_STEPS_PER_FRAME
+        self.shock_severity = DEFAULT_SHOCK_SEVERITY
         self.error_message = ""
 
         self.time_history: deque[float] = deque(
@@ -82,7 +85,15 @@ class RealtimeFinancialDemo:
             ncols=1,
             figsize=(12.0, 8.0),
             sharex=True,
-            constrained_layout=True,
+            constrained_layout=False,
+        )
+
+        self.figure.subplots_adjust(
+            left=0.08,
+            right=0.97,
+            top=0.94,
+            bottom=0.16,
+            hspace=0.12,
         )
 
         self.balance_axis = axes[0]
@@ -98,7 +109,7 @@ class RealtimeFinancialDemo:
             name: self.balance_axis.plot(
                 [],
                 [],
-                linewidth=2.0,
+                linewidth=3.0,
                 label=DISPLAY_LABELS[name],
             )[0]
             for name in BALANCE_STATE_NAMES
@@ -108,7 +119,7 @@ class RealtimeFinancialDemo:
             name: self.response_axis.plot(
                 [],
                 [],
-                linewidth=2.0,
+                linewidth=3.0,
                 label=DISPLAY_LABELS[name],
             )[0]
             for name in RESPONSE_STATE_NAMES
@@ -116,7 +127,7 @@ class RealtimeFinancialDemo:
 
         self.balance_axis.axhline(
             1.0,
-            linewidth=1.0,
+            linewidth=2.0,
             linestyle="--",
             label="Reference level",
         )
@@ -139,16 +150,33 @@ class RealtimeFinancialDemo:
 
         self.balance_axis.legend(
             loc="best",
-            fontsize=13,
+            fontsize=16,
         )
 
         self.response_axis.legend(
             loc="best",
-            fontsize=13,
+            fontsize=16,
         )
 
         self.balance_axis.grid(True, alpha=0.3)
         self.response_axis.grid(True, alpha=0.3)
+
+        severity_axis = self.figure.add_axes(
+            [0.16, 0.075, 0.32, 0.03]
+        )
+
+        self.severity_slider = Slider(
+            ax=severity_axis,
+            label="Shock severity",
+            valmin=0.25,
+            valmax=2.0,
+            valinit=DEFAULT_SHOCK_SEVERITY,
+            valstep=0.05,
+        )
+
+        self.severity_slider.on_changed(
+            self.on_severity_change
+        )
 
         self.status_text = self.figure.text(
             0.01,
@@ -207,12 +235,12 @@ class RealtimeFinancialDemo:
             [
                 self.balance_axis.axvline(
                     time,
-                    linewidth=1.5,
+                    linewidth=2.0,
                     linestyle=":",
                 ),
                 self.response_axis.axvline(
                     time,
-                    linewidth=1.5,
+                    linewidth=2.0,
                     linestyle=":",
                 ),
             ]
@@ -227,19 +255,27 @@ class RealtimeFinancialDemo:
         self.shock_markers.clear()
 
     def trigger_crisis(self) -> None:
-        """Inject the default dollar-funding crisis at the current time."""
+        """Inject a severity-scaled systemic crisis."""
 
         shock_time = self.simulator.current_time
+        severity = self.shock_severity
 
         self.simulator.trigger_shock(
             time_scale=0.08,
-            risk_asset_price_change=-0.40,
-            collateral_value_change=-0.15,
-            dealer_capacity_change=-0.35,
-            dollar_funding_stress_change=0.30,
+            risk_asset_price_change=-0.40 * severity,
+            collateral_value_change=-0.15 * severity,
+            dealer_capacity_change=-0.35 * severity,
+            dollar_funding_stress_change=0.30 * severity,
         )
 
         self._add_shock_markers(shock_time)
+
+    def on_severity_change(self, value: float) -> None:
+        """Update the size applied to future shock triggers."""
+
+        self.shock_severity = float(value)
+        self._refresh_plot()
+        self.figure.canvas.draw_idle()
 
     def reset(self) -> None:
         """Return the simulator and graph to equilibrium."""
@@ -332,6 +368,7 @@ class RealtimeFinancialDemo:
             f"t = {current_time:.3f} years   "
             f"speed = {self.steps_per_frame} "
             f"steps/frame   "
+            f"severity = {self.shock_severity:.2f}×   "
             f"shocks = {self.simulator.active_shock_count}"
         )
 

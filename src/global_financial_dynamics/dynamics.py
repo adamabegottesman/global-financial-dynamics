@@ -155,8 +155,10 @@ def financial_dynamics(
 
     risk_asset_price_change = (
         state.risk_asset_price
-        * risk_asset_return
-        + external_input.risk_asset_price_rate
+        * (
+            risk_asset_return
+            + external_input.risk_asset_price_rate
+        )
     )
 
     collateral_value_change = (
@@ -165,7 +167,8 @@ def financial_dynamics(
             state.risk_asset_price
             - state.collateral_value
         )
-        + external_input.collateral_value_rate
+        + state.collateral_value
+        * external_input.collateral_value_rate
     )
 
     desired_leverage = (
@@ -235,7 +238,8 @@ def financial_dynamics(
         + parameters.fed_support_dealer_effectiveness
         * state.fed_liquidity_support
         * unused_dealer_capacity
-        + external_input.dealer_capacity_rate
+        + state.dealer_capacity
+        * external_input.dealer_capacity_rate
     )
 
     support_activation = _positive_part(

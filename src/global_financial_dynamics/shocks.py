@@ -90,8 +90,13 @@ class CausalShockPulse:
 
     for elapsed time ``u >= 0``.
 
-    Its integral is one, so each requested state change represents the
-    total external impulse contributed over the complete pulse.
+    Its integral is one. For risk assets, collateral, and dealer capacity,
+    the configured values represent integrated proportional-rate shocks.
+    For example, -0.40 produces an isolated multiplicative factor close to
+    exp(-0.40), rather than subtracting 0.40 directly from the state.
+
+    Dollar-funding stress remains an additive integrated impulse because its
+    inactive reference level is zero.
     """
 
     start_time: float
