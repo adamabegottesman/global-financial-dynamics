@@ -6,6 +6,7 @@ import numpy as np
 
 from global_financial_dynamics.equilibrium import make_equilibrium_state
 from global_financial_dynamics.parameters import ModelParameters
+from global_financial_dynamics.shocks import CausalShockPulse
 from global_financial_dynamics.simulation import simulate
 from global_financial_dynamics.state import FinancialState
 
@@ -13,7 +14,9 @@ from global_financial_dynamics.state import FinancialState
 class SimulationTests(unittest.TestCase):
     def setUp(self) -> None:
         self.parameters = ModelParameters()
-        self.equilibrium = make_equilibrium_state(self.parameters)
+        self.equilibrium = make_equilibrium_state(
+            self.parameters
+        )
 
     def test_equilibrium_remains_constant(self) -> None:
         result = simulate(
@@ -35,7 +38,9 @@ class SimulationTests(unittest.TestCase):
             atol=1e-10,
         )
 
-    def test_result_contains_requested_number_of_samples(self) -> None:
+    def test_result_contains_requested_number_of_samples(
+        self,
+    ) -> None:
         result = simulate(
             self.equilibrium,
             self.parameters,
@@ -43,10 +48,17 @@ class SimulationTests(unittest.TestCase):
             sample_count=51,
         )
 
-        self.assertEqual(result.time.shape, (51,))
+        self.assertEqual(
+            result.time.shape,
+            (51,),
+        )
+
         self.assertEqual(
             result.state.shape,
-            (len(FinancialState.NAMES), 51),
+            (
+                len(FinancialState.NAMES),
+                51,
+            ),
         )
 
     def test_named_series_matches_state_index(self) -> None:
@@ -66,7 +78,9 @@ class SimulationTests(unittest.TestCase):
             result.state[risk_asset_index],
         )
 
-    def test_initial_and_final_states_are_available(self) -> None:
+    def test_initial_and_final_states_are_available(
+        self,
+    ) -> None:
         result = simulate(
             self.equilibrium,
             self.parameters,
@@ -78,6 +92,7 @@ class SimulationTests(unittest.TestCase):
             result.initial_state(),
             self.equilibrium,
         )
+
         self.assertEqual(
             result.final_state(),
             self.equilibrium,
@@ -110,6 +125,77 @@ class SimulationTests(unittest.TestCase):
                 self.parameters,
                 sample_count=1,
             )
+
+    def test_future_shock_leaves_pre_shock_state_unchanged(
+        self,
+    ) -> None:
+        shock = CausalShockPulse(
+            start_time=1.0,
+            time_scale=0.1,
+            risk_asset_price_change=-0.30,
+        )
+
+        result = simulate(
+            self.equilibrium,
+            self.parameters,
+            shock_profile=shock,
+            end_time=0.5,
+            sample_count=51,
+        )
+
+        expected = np.repeat(
+            self.equilibrium.to_array()[:, np.newaxis],
+            result.time.size,
+            axis=1,
+        )
+
+        np.testing.assert_allclose(
+            result.state,
+            expected,
+            atol=1e-10,
+        )
+
+    def test_shock_produces_dynamic_departure_from_equilibrium(
+        self,
+    ) -> None:
+        shock = CausalShockPulse(
+            start_time=0.5,
+            time_scale=0.1,
+            risk_asset_price_change=-0.30,
+            dealer_capacity_change=-0.25,
+            dollar_funding_stress_change=0.15,
+        )
+
+        result = simulate(
+            self.equilibrium,
+            self.parameters,
+            shock_profile=shock,
+            end_time=3.0,
+            sample_count=601,
+        )
+
+        self.assertLess(
+            np.min(
+                result.series("risk_asset_price")
+            ),
+            0.90,
+        )
+
+        self.assertLess(
+            np.min(
+                result.series("dealer_capacity")
+            ),
+            0.90,
+        )
+
+        self.assertGreater(
+            np.max(
+                result.series(
+                    "dollar_funding_stress"
+                )
+            ),
+            0.05,
+        )
 
 
 if __name__ == "__main__":

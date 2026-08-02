@@ -7,22 +7,31 @@ import numpy as np
 from global_financial_dynamics.dynamics import financial_dynamics
 from global_financial_dynamics.equilibrium import make_equilibrium_state
 from global_financial_dynamics.parameters import ModelParameters
+from global_financial_dynamics.shocks import CausalShockPulse
 from global_financial_dynamics.state import FinancialState
 
 
 class FinancialDynamicsTests(unittest.TestCase):
     def setUp(self) -> None:
         self.parameters = ModelParameters()
-        self.equilibrium = make_equilibrium_state(self.parameters)
+        self.equilibrium = make_equilibrium_state(
+            self.parameters
+        )
 
-    def derivative(self, state: FinancialState) -> np.ndarray:
+    def derivative(
+        self,
+        state: FinancialState,
+    ) -> np.ndarray:
         return financial_dynamics(
             0.0,
             state.to_array(),
             self.parameters,
         )
 
-    def state_with(self, **changes: float) -> FinancialState:
+    def state_with(
+        self,
+        **changes: float,
+    ) -> FinancialState:
         values = {
             **self.equilibrium.as_dict(),
             **changes,
@@ -31,7 +40,9 @@ class FinancialDynamicsTests(unittest.TestCase):
         return FinancialState(**values)
 
     def test_equilibrium_has_zero_derivative(self) -> None:
-        derivative = self.derivative(self.equilibrium)
+        derivative = self.derivative(
+            self.equilibrium
+        )
 
         np.testing.assert_allclose(
             derivative,
@@ -40,84 +51,112 @@ class FinancialDynamicsTests(unittest.TestCase):
         )
 
     def test_policy_rate_moves_toward_target(self) -> None:
-        state = self.state_with(fed_policy_rate=0.06)
+        state = self.state_with(
+            fed_policy_rate=0.06
+        )
+
         derivative = self.derivative(state)
 
+        index = FinancialState.NAMES.index(
+            "fed_policy_rate"
+        )
+
         self.assertLess(
-            derivative[
-                FinancialState.NAMES.index("fed_policy_rate")
-            ],
+            derivative[index],
             0.0,
         )
 
     def test_small_asset_decline_recovers(self) -> None:
-        state = self.state_with(risk_asset_price=0.98)
+        state = self.state_with(
+            risk_asset_price=0.98
+        )
+
         derivative = self.derivative(state)
 
+        index = FinancialState.NAMES.index(
+            "risk_asset_price"
+        )
+
         self.assertGreater(
-            derivative[
-                FinancialState.NAMES.index("risk_asset_price")
-            ],
+            derivative[index],
             0.0,
         )
 
     def test_small_collateral_decline_does_not_create_stress(
         self,
     ) -> None:
-        state = self.state_with(collateral_value=0.90)
+        state = self.state_with(
+            collateral_value=0.90
+        )
+
         derivative = self.derivative(state)
 
+        index = FinancialState.NAMES.index(
+            "dollar_funding_stress"
+        )
+
         self.assertEqual(
-            derivative[
-                FinancialState.NAMES.index(
-                    "dollar_funding_stress"
-                )
-            ],
+            derivative[index],
             0.0,
         )
 
     def test_severe_collateral_shortfall_creates_stress(
         self,
     ) -> None:
-        state = self.state_with(collateral_value=0.80)
+        state = self.state_with(
+            collateral_value=0.80
+        )
+
         derivative = self.derivative(state)
 
+        index = FinancialState.NAMES.index(
+            "dollar_funding_stress"
+        )
+
         self.assertGreater(
-            derivative[
-                FinancialState.NAMES.index(
-                    "dollar_funding_stress"
-                )
-            ],
+            derivative[index],
             0.0,
         )
 
-    def test_funding_stress_reduces_dealer_capacity(self) -> None:
-        state = self.state_with(dollar_funding_stress=0.30)
+    def test_funding_stress_reduces_dealer_capacity(
+        self,
+    ) -> None:
+        state = self.state_with(
+            dollar_funding_stress=0.30
+        )
+
         derivative = self.derivative(state)
 
+        index = FinancialState.NAMES.index(
+            "dealer_capacity"
+        )
+
         self.assertLess(
-            derivative[
-                FinancialState.NAMES.index("dealer_capacity")
-            ],
+            derivative[index],
             0.0,
         )
 
     def test_stress_above_threshold_activates_fed_support(
         self,
     ) -> None:
-        state = self.state_with(dollar_funding_stress=0.30)
+        state = self.state_with(
+            dollar_funding_stress=0.30
+        )
+
         derivative = self.derivative(state)
 
+        index = FinancialState.NAMES.index(
+            "fed_liquidity_support"
+        )
+
         self.assertGreater(
-            derivative[
-                FinancialState.NAMES.index(
-                    "fed_liquidity_support"
-                )
-            ],
+            derivative[index],
             0.0,
         )
 
-    def test_fed_support_accelerates_stress_decay(self) -> None:
+    def test_fed_support_accelerates_stress_decay(
+        self,
+    ) -> None:
         unsupported_state = self.state_with(
             dollar_funding_stress=0.10,
         )
@@ -127,24 +166,26 @@ class FinancialDynamicsTests(unittest.TestCase):
             fed_liquidity_support=0.50,
         )
 
-        stress_index = FinancialState.NAMES.index(
+        index = FinancialState.NAMES.index(
             "dollar_funding_stress"
         )
 
         unsupported_change = self.derivative(
             unsupported_state
-        )[stress_index]
+        )[index]
 
         supported_change = self.derivative(
             supported_state
-        )[stress_index]
+        )[index]
 
         self.assertLess(
             supported_change,
             unsupported_change,
         )
 
-    def test_fed_support_improves_dealer_recovery(self) -> None:
+    def test_fed_support_improves_dealer_recovery(
+        self,
+    ) -> None:
         unsupported_state = self.state_with(
             dollar_funding_stress=0.30,
             dealer_capacity=0.70,
@@ -156,23 +197,22 @@ class FinancialDynamicsTests(unittest.TestCase):
             fed_liquidity_support=0.50,
         )
 
-        dealer_index = FinancialState.NAMES.index(
+        index = FinancialState.NAMES.index(
             "dealer_capacity"
         )
 
         unsupported_change = self.derivative(
             unsupported_state
-        )[dealer_index]
+        )[index]
 
         supported_change = self.derivative(
             supported_state
-        )[dealer_index]
+        )[index]
 
         self.assertGreater(
             supported_change,
             unsupported_change,
         )
-
 
     def test_internal_negative_support_trial_is_tolerated(
         self,
@@ -182,6 +222,7 @@ class FinancialDynamicsTests(unittest.TestCase):
         support_index = FinancialState.NAMES.index(
             "fed_liquidity_support"
         )
+
         state_vector[support_index] = -1e-12
 
         derivative = financial_dynamics(
@@ -190,12 +231,82 @@ class FinancialDynamicsTests(unittest.TestCase):
             self.parameters,
         )
 
-        self.assertTrue(np.all(np.isfinite(derivative)))
+        self.assertTrue(
+            np.all(np.isfinite(derivative))
+        )
+
         self.assertGreaterEqual(
             derivative[support_index],
             0.0,
         )
 
-        
+    def test_shock_input_changes_selected_derivatives(
+        self,
+    ) -> None:
+        shock = CausalShockPulse(
+            start_time=0.0,
+            time_scale=0.1,
+            risk_asset_price_change=-0.30,
+            dealer_capacity_change=-0.20,
+            dollar_funding_stress_change=0.15,
+        )
+
+        derivative = financial_dynamics(
+            0.1,
+            self.equilibrium.to_array(),
+            self.parameters,
+            shock,
+        )
+
+        risk_index = FinancialState.NAMES.index(
+            "risk_asset_price"
+        )
+
+        dealer_index = FinancialState.NAMES.index(
+            "dealer_capacity"
+        )
+
+        stress_index = FinancialState.NAMES.index(
+            "dollar_funding_stress"
+        )
+
+        self.assertLess(
+            derivative[risk_index],
+            0.0,
+        )
+
+        self.assertLess(
+            derivative[dealer_index],
+            0.0,
+        )
+
+        self.assertGreater(
+            derivative[stress_index],
+            0.0,
+        )
+
+    def test_future_shock_does_not_change_current_derivative(
+        self,
+    ) -> None:
+        shock = CausalShockPulse(
+            start_time=1.0,
+            time_scale=0.1,
+            risk_asset_price_change=-0.30,
+        )
+
+        derivative = financial_dynamics(
+            0.5,
+            self.equilibrium.to_array(),
+            self.parameters,
+            shock,
+        )
+
+        np.testing.assert_allclose(
+            derivative,
+            np.zeros_like(derivative),
+            atol=1e-12,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

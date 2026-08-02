@@ -10,6 +10,7 @@ from scipy.integrate import solve_ivp
 
 from global_financial_dynamics.dynamics import financial_dynamics
 from global_financial_dynamics.parameters import ModelParameters
+from global_financial_dynamics.shocks import ShockProfile
 from global_financial_dynamics.state import FinancialState
 
 
@@ -24,10 +25,12 @@ class SimulationResult:
     state: FloatArray
 
     def __post_init__(self) -> None:
-        """Validate the dimensions of the stored simulation output."""
+        """Validate the stored simulation output."""
 
         if self.time.ndim != 1:
-            raise ValueError("Simulation time must be one-dimensional.")
+            raise ValueError(
+                "Simulation time must be one-dimensional."
+            )
 
         expected_shape = (
             len(FinancialState.NAMES),
@@ -41,36 +44,47 @@ class SimulationResult:
             )
 
         if not np.all(np.isfinite(self.time)):
-            raise ValueError("Simulation time must contain finite values.")
+            raise ValueError(
+                "Simulation time must contain finite values."
+            )
 
         if not np.all(np.isfinite(self.state)):
-            raise ValueError("Simulation state must contain finite values.")
+            raise ValueError(
+                "Simulation state must contain finite values."
+            )
 
     def series(self, name: str) -> FloatArray:
-        """Return the simulated history for one named state variable."""
+        """Return the simulated history for one named variable."""
 
         try:
             index = FinancialState.NAMES.index(name)
         except ValueError as error:
-            raise KeyError(f"Unknown state variable: {name}") from error
+            raise KeyError(
+                f"Unknown state variable: {name}"
+            ) from error
 
         return self.state[index]
 
     def initial_state(self) -> FinancialState:
-        """Return the first simulated state in named form."""
+        """Return the first simulated state."""
 
-        return FinancialState.from_array(self.state[:, 0])
+        return FinancialState.from_array(
+            self.state[:, 0]
+        )
 
     def final_state(self) -> FinancialState:
-        """Return the final simulated state in named form."""
+        """Return the final simulated state."""
 
-        return FinancialState.from_array(self.state[:, -1])
+        return FinancialState.from_array(
+            self.state[:, -1]
+        )
 
 
 def simulate(
     initial_state: FinancialState,
     parameters: ModelParameters,
     *,
+    shock_profile: ShockProfile | None = None,
     start_time: float = 0.0,
     end_time: float = 5.0,
     sample_count: int = 501,
@@ -80,39 +94,35 @@ def simulate(
     """Integrate the financial-system dynamics over time.
 
     Simulation time is currently measured in years.
-
-    Parameters
-    ----------
-    initial_state:
-        State at the beginning of the simulation.
-    parameters:
-        Fixed coefficients used by the differential equations.
-    start_time:
-        Initial simulation time.
-    end_time:
-        Final simulation time.
-    sample_count:
-        Number of evenly spaced output samples.
-    relative_tolerance:
-        Relative numerical integration tolerance.
-    absolute_tolerance:
-        Absolute numerical integration tolerance.
     """
 
-    if not np.isfinite(start_time) or not np.isfinite(end_time):
-        raise ValueError("Simulation times must be finite.")
+    if (
+        not np.isfinite(start_time)
+        or not np.isfinite(end_time)
+    ):
+        raise ValueError(
+            "Simulation times must be finite."
+        )
 
     if end_time <= start_time:
-        raise ValueError("end_time must be greater than start_time.")
+        raise ValueError(
+            "end_time must be greater than start_time."
+        )
 
     if sample_count < 2:
-        raise ValueError("sample_count must be at least two.")
+        raise ValueError(
+            "sample_count must be at least two."
+        )
 
     if relative_tolerance <= 0.0:
-        raise ValueError("relative_tolerance must be greater than zero.")
+        raise ValueError(
+            "relative_tolerance must be greater than zero."
+        )
 
     if absolute_tolerance <= 0.0:
-        raise ValueError("absolute_tolerance must be greater than zero.")
+        raise ValueError(
+            "absolute_tolerance must be greater than zero."
+        )
 
     evaluation_times = np.linspace(
         start_time,
@@ -126,6 +136,7 @@ def simulate(
             time,
             state,
             parameters,
+            shock_profile,
         ),
         t_span=(start_time, end_time),
         y0=initial_state.to_array(),
@@ -140,6 +151,12 @@ def simulate(
         )
 
     return SimulationResult(
-        time=np.asarray(solution.t, dtype=np.float64),
-        state=np.asarray(solution.y, dtype=np.float64),
+        time=np.asarray(
+            solution.t,
+            dtype=np.float64,
+        ),
+        state=np.asarray(
+            solution.y,
+            dtype=np.float64,
+        ),
     )
