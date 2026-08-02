@@ -1,0 +1,36 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage files
+.coverage
+htmlcov/
+
+# Build and packaging output
+build/
+dist/
+*.egg-info/
+
+# VS Code local configuration
+.vscode/
+
+# Generated simulation output
+output/
+results/
+figures/
+
+# Temporary files
+*.log
+*.tmp
+*.swp
+.DS_Store
