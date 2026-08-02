@@ -30,6 +30,7 @@ class EquilibriumTests(unittest.TestCase):
             fed_policy_target=0.025,
             treasury_term_premium=0.004,
             target_leverage=1.4,
+            leverage_stress_threshold=1.5,
         )
 
         state = make_equilibrium_state(parameters)

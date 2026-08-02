@@ -8,10 +8,73 @@ from global_financial_dynamics.parameters import ModelParameters
 from global_financial_dynamics.state import FinancialState, FloatArray
 
 
+_STRICTLY_POSITIVE_STATE_NAMES = (
+    "risk_asset_price",
+    "collateral_value",
+    "dealer_capacity",
+)
+
+_NONNEGATIVE_STATE_NAMES = (
+    "global_leverage",
+    "dollar_funding_stress",
+    "fed_liquidity_support",
+)
+
+_MINIMUM_POSITIVE_VALUE = 1e-12
+
+
 def _positive_part(value: float) -> float:
     """Return the positive part of a scalar value."""
 
     return max(value, 0.0)
+
+
+def _project_state_vector(state_vector: FloatArray) -> FloatArray:
+    """Project an internal solver state into the valid state domain.
+
+    Explicit Runge-Kutta solvers evaluate temporary trial states that may
+    cross a physical boundary by a tiny numerical amount. External states
+    remain strictly validated by ``FinancialState``; only internal solver
+    evaluations are projected.
+    """
+
+    projected = np.asarray(
+        state_vector,
+        dtype=np.float64,
+    ).copy()
+
+    for name in _STRICTLY_POSITIVE_STATE_NAMES:
+        index = FinancialState.NAMES.index(name)
+        projected[index] = max(
+            projected[index],
+            _MINIMUM_POSITIVE_VALUE,
+        )
+
+    for name in _NONNEGATIVE_STATE_NAMES:
+        index = FinancialState.NAMES.index(name)
+        projected[index] = max(projected[index], 0.0)
+
+    return projected
+
+
+def _enforce_boundary_derivatives(
+    raw_state_vector: FloatArray,
+    derivative: FloatArray,
+) -> FloatArray:
+    """Prevent constrained states from moving farther outside their domain."""
+
+    corrected = derivative.copy()
+
+    for name in (
+        *_STRICTLY_POSITIVE_STATE_NAMES,
+        *_NONNEGATIVE_STATE_NAMES,
+    ):
+        index = FinancialState.NAMES.index(name)
+
+        if raw_state_vector[index] <= 0.0:
+            corrected[index] = max(corrected[index], 0.0)
+
+    return corrected
 
 
 def financial_dynamics(
@@ -21,25 +84,25 @@ def financial_dynamics(
 ) -> FloatArray:
     """Calculate the instantaneous derivative of the financial state.
 
-    Parameters
-    ----------
-    time:
-        Simulation time in years. The initial autonomous model does not yet
-        use time directly, but SciPy requires it in the function signature.
-    state_vector:
-        Current financial state in vector form.
-    parameters:
-        Fixed model coefficients.
-
-    Returns
-    -------
-    FloatArray
-        Derivatives in the same order as ``FinancialState.NAMES``.
+    The model distinguishes ordinary fluctuations from crisis dynamics.
+    Funding stress is created only after leverage, collateral, or dealer
+    capacity crosses its respective stress threshold.
     """
 
     del time
 
-    state = FinancialState.from_array(state_vector)
+    raw_state_vector = np.asarray(
+        state_vector,
+        dtype=np.float64,
+    )
+
+    projected_state_vector = _project_state_vector(
+        raw_state_vector
+    )
+
+    state = FinancialState.from_array(
+        projected_state_vector
+    )
 
     equilibrium_treasury_yield = (
         parameters.fed_policy_target
@@ -73,7 +136,7 @@ def financial_dynamics(
     )
 
     risk_asset_return = (
-        parameters.risk_asset_baseline_growth
+        parameters.risk_asset_recovery_speed
         * (1.0 - state.risk_asset_price)
         - parameters.risk_asset_rate_sensitivity
         * excess_treasury_yield
@@ -113,15 +176,17 @@ def financial_dynamics(
 
     excess_leverage = _positive_part(
         state.global_leverage
-        - parameters.target_leverage
+        - parameters.leverage_stress_threshold
     )
 
     collateral_shortfall = _positive_part(
-        1.0 - state.collateral_value
+        parameters.collateral_stress_threshold
+        - state.collateral_value
     )
 
     dealer_capacity_shortfall = _positive_part(
-        1.0 - state.dealer_capacity
+        parameters.dealer_stress_threshold
+        - state.dealer_capacity
     )
 
     funding_stress_creation = (
@@ -145,12 +210,19 @@ def financial_dynamics(
         * state.dollar_funding_stress
     )
 
+    unused_dealer_capacity = _positive_part(
+        1.0 - state.dealer_capacity
+    )
+
     dealer_capacity_change = (
         parameters.dealer_capacity_recovery_speed
         * (1.0 - state.dealer_capacity)
         - parameters.dealer_capacity_stress_sensitivity
         * state.dollar_funding_stress
         * state.dealer_capacity
+        + parameters.fed_support_dealer_effectiveness
+        * state.fed_liquidity_support
+        * unused_dealer_capacity
     )
 
     support_activation = _positive_part(
@@ -165,7 +237,7 @@ def financial_dynamics(
         * state.fed_liquidity_support
     )
 
-    return np.array(
+    derivative = np.array(
         [
             fed_policy_rate_change,
             treasury_yield_change,
@@ -177,4 +249,9 @@ def financial_dynamics(
             fed_liquidity_support_change,
         ],
         dtype=np.float64,
+    )
+
+    return _enforce_boundary_derivatives(
+        raw_state_vector,
+        derivative,
     )
