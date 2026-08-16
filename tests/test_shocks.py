@@ -7,8 +7,10 @@ import numpy as np
 from global_financial_dynamics.shocks import (
     CausalShockPulse,
     CompositeShock,
+    NAMED_SHOCK_SCENARIOS,
     NoShock,
     ShockInput,
+    ShockScenario,
 )
 
 
@@ -115,6 +117,90 @@ class ShockProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CausalShockPulse(
                 start_time=1.0,
+                time_scale=0.0,
+            )
+
+    def test_named_scenarios_cover_current_shock_channels(self) -> None:
+        self.assertEqual(
+            tuple(NAMED_SHOCK_SCENARIOS),
+            (
+                "risk_asset_crash",
+                "dollar_funding_shortage",
+                "dealer_balance_sheet_crisis",
+                "collateral_shock",
+                "broad_systemic_crisis",
+            ),
+        )
+
+    def test_broad_systemic_preset_preserves_existing_crisis(self) -> None:
+        scenario = NAMED_SHOCK_SCENARIOS[
+            "broad_systemic_crisis"
+        ]
+
+        self.assertEqual(
+            scenario.trigger_arguments(),
+            {
+                "time_scale": 0.08,
+                "risk_asset_price_change": -0.40,
+                "collateral_value_change": -0.15,
+                "dealer_capacity_change": -0.35,
+                "dollar_funding_stress_change": 0.30,
+            },
+        )
+
+    def test_single_origin_presets_leave_propagation_endogenous(self) -> None:
+        risk_crash = NAMED_SHOCK_SCENARIOS[
+            "risk_asset_crash"
+        ]
+        funding_shortage = NAMED_SHOCK_SCENARIOS[
+            "dollar_funding_shortage"
+        ]
+        dealer_crisis = NAMED_SHOCK_SCENARIOS[
+            "dealer_balance_sheet_crisis"
+        ]
+        collateral_shock = NAMED_SHOCK_SCENARIOS[
+            "collateral_shock"
+        ]
+
+        self.assertLess(risk_crash.risk_asset_price_change, 0.0)
+        self.assertEqual(risk_crash.collateral_value_change, 0.0)
+        self.assertEqual(risk_crash.dealer_capacity_change, 0.0)
+        self.assertEqual(risk_crash.dollar_funding_stress_change, 0.0)
+
+        self.assertGreater(
+            funding_shortage.dollar_funding_stress_change,
+            0.0,
+        )
+        self.assertEqual(funding_shortage.risk_asset_price_change, 0.0)
+        self.assertLess(dealer_crisis.dealer_capacity_change, 0.0)
+        self.assertLess(collateral_shock.collateral_value_change, 0.0)
+
+    def test_scenario_severity_scales_magnitude_not_timescale(self) -> None:
+        scenario = NAMED_SHOCK_SCENARIOS[
+            "broad_systemic_crisis"
+        ]
+        scaled = scenario.trigger_arguments(1.5)
+
+        self.assertEqual(scaled["time_scale"], 0.08)
+        self.assertAlmostEqual(
+            scaled["risk_asset_price_change"],
+            -0.60,
+        )
+        self.assertAlmostEqual(
+            scaled["dollar_funding_stress_change"],
+            0.45,
+        )
+
+    def test_invalid_named_scenario_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            ShockScenario(
+                label="",
+                time_scale=0.08,
+            )
+
+        with self.assertRaises(ValueError):
+            ShockScenario(
+                label="Bad timescale",
                 time_scale=0.0,
             )
 

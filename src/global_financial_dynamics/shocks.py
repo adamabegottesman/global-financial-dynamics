@@ -170,6 +170,110 @@ class CausalShockPulse:
 
 
 @dataclass(frozen=True, slots=True)
+class ShockScenario:
+    """Named preset built only from the existing exogenous shock channels.
+
+    The proportional changes are integrated proportional-rate impulses for
+    positive balance-sheet states. Dollar-funding stress is an additive
+    integrated impulse. ``time_scale`` controls how rapidly the causal pulse
+    is delivered, without changing its integrated magnitude.
+    """
+
+    label: str
+    time_scale: float
+    risk_asset_price_change: float = 0.0
+    collateral_value_change: float = 0.0
+    dealer_capacity_change: float = 0.0
+    dollar_funding_stress_change: float = 0.0
+
+    def __post_init__(self) -> None:
+        """Validate the preset without adding any new model mechanism."""
+
+        if not self.label.strip():
+            raise ValueError("Shock scenario label must not be empty.")
+
+        if (
+            not math.isfinite(self.time_scale)
+            or self.time_scale <= 0.0
+        ):
+            raise ValueError(
+                "time_scale must be finite and greater than zero."
+            )
+
+        changes = {
+            "risk_asset_price_change": self.risk_asset_price_change,
+            "collateral_value_change": self.collateral_value_change,
+            "dealer_capacity_change": self.dealer_capacity_change,
+            "dollar_funding_stress_change": (
+                self.dollar_funding_stress_change
+            ),
+        }
+
+        for name, value in changes.items():
+            if not math.isfinite(value):
+                raise ValueError(f"{name} must be finite.")
+
+    def trigger_arguments(
+        self,
+        severity: float = 1.0,
+    ) -> dict[str, float]:
+        """Return realtime trigger arguments scaled by overall severity."""
+
+        if not math.isfinite(severity) or severity < 0.0:
+            raise ValueError(
+                "Shock severity must be finite and nonnegative."
+            )
+
+        return {
+            "time_scale": self.time_scale,
+            "risk_asset_price_change": (
+                severity * self.risk_asset_price_change
+            ),
+            "collateral_value_change": (
+                severity * self.collateral_value_change
+            ),
+            "dealer_capacity_change": (
+                severity * self.dealer_capacity_change
+            ),
+            "dollar_funding_stress_change": (
+                severity * self.dollar_funding_stress_change
+            ),
+        }
+
+
+NAMED_SHOCK_SCENARIOS: dict[str, ShockScenario] = {
+    "risk_asset_crash": ShockScenario(
+        label="Risk-asset crash",
+        time_scale=0.08,
+        risk_asset_price_change=-0.40,
+    ),
+    "dollar_funding_shortage": ShockScenario(
+        label="Dollar-funding shortage",
+        time_scale=0.08,
+        dollar_funding_stress_change=0.30,
+    ),
+    "dealer_balance_sheet_crisis": ShockScenario(
+        label="Dealer/bank balance-sheet crisis",
+        time_scale=0.08,
+        dealer_capacity_change=-0.35,
+    ),
+    "collateral_shock": ShockScenario(
+        label="Collateral / haircut shock",
+        time_scale=0.08,
+        collateral_value_change=-0.25,
+    ),
+    "broad_systemic_crisis": ShockScenario(
+        label="Broad systemic crisis",
+        time_scale=0.08,
+        risk_asset_price_change=-0.40,
+        collateral_value_change=-0.15,
+        dealer_capacity_change=-0.35,
+        dollar_funding_stress_change=0.30,
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
 class CompositeShock:
     """Combination of multiple independently timed shock profiles."""
 

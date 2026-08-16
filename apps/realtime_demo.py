@@ -7,7 +7,7 @@ from collections import deque
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
-from matplotlib.widgets import Slider
+from matplotlib.widgets import Button, Slider
 
 # Reserve plain S for triggering shocks while retaining Ctrl+S to save.
 mpl.rcParams["keymap.save"] = ["ctrl+s"]
@@ -15,12 +15,17 @@ mpl.rcParams["keymap.save"] = ["ctrl+s"]
 from global_financial_dynamics.equilibrium import make_equilibrium_state
 from global_financial_dynamics.parameters import ModelParameters
 from global_financial_dynamics.realtime import RealtimeSimulator
+from global_financial_dynamics.shocks import (
+    NAMED_SHOCK_SCENARIOS,
+    ShockScenario,
+)
 from global_financial_dynamics.state import FinancialState
 
 
 DEFAULT_TIMESTEP = 0.0025
 DEFAULT_STEPS_PER_FRAME = 4
 DEFAULT_SHOCK_SEVERITY = 1.0
+DEFAULT_SHOCK_SCENARIO_KEY = "broad_systemic_crisis"
 DISPLAY_WINDOW_YEARS = 5.0
 MAX_HISTORY_SAMPLES = 6000
 
@@ -45,6 +50,14 @@ DISPLAY_LABELS = {
     "fed_liquidity_support": "Fed liquidity support",
 }
 
+SHOCK_BUTTON_LABELS = {
+    "risk_asset_crash": "Risk-asset crash",
+    "dollar_funding_shortage": "Dollar-funding shortage",
+    "dealer_balance_sheet_crisis": "Dealer / bank crisis",
+    "collateral_shock": "Collateral / haircut shock",
+    "broad_systemic_crisis": "Broad systemic crisis",
+}
+
 
 class RealtimeFinancialDemo:
     """Coordinate the real-time engine and animated Matplotlib display."""
@@ -64,6 +77,12 @@ class RealtimeFinancialDemo:
         self.running = True
         self.steps_per_frame = DEFAULT_STEPS_PER_FRAME
         self.shock_severity = DEFAULT_SHOCK_SEVERITY
+        self.shock_configuration_label = (
+            NAMED_SHOCK_SCENARIOS[
+                DEFAULT_SHOCK_SCENARIO_KEY
+            ].label
+        )
+        self._loading_shock_preset = False
         self.error_message = ""
 
         self.time_history: deque[float] = deque(
@@ -83,16 +102,16 @@ class RealtimeFinancialDemo:
         self.figure, axes = plt.subplots(
             nrows=2,
             ncols=1,
-            figsize=(12.0, 8.0),
+            figsize=(14.5, 8.5),
             sharex=True,
             constrained_layout=False,
         )
 
         self.figure.subplots_adjust(
-            left=0.08,
-            right=0.97,
+            left=0.07,
+            right=0.69,
             top=0.94,
-            bottom=0.16,
+            bottom=0.11,
             hspace=0.12,
         )
 
@@ -161,22 +180,7 @@ class RealtimeFinancialDemo:
         self.balance_axis.grid(True, alpha=0.3)
         self.response_axis.grid(True, alpha=0.3)
 
-        severity_axis = self.figure.add_axes(
-            [0.16, 0.075, 0.32, 0.03]
-        )
-
-        self.severity_slider = Slider(
-            ax=severity_axis,
-            label="Shock severity",
-            valmin=0.25,
-            valmax=2.0,
-            valinit=DEFAULT_SHOCK_SEVERITY,
-            valstep=0.05,
-        )
-
-        self.severity_slider.on_changed(
-            self.on_severity_change
-        )
+        self._create_shock_controls()
 
         self.status_text = self.figure.text(
             0.01,
@@ -191,7 +195,7 @@ class RealtimeFinancialDemo:
             0.01,
             (
                 "Space: pause/resume   "
-                "S: trigger crisis   "
+                "S: trigger configured shock   "
                 "R: reset   "
                 "↑/↓: speed   "
                 "Q: quit"
@@ -215,6 +219,176 @@ class RealtimeFinancialDemo:
             blit=False,
             cache_frame_data=False,
         )
+
+    def _create_shock_controls(self) -> None:
+        """Build a compact preset-and-advanced shock control panel."""
+
+        default_scenario = NAMED_SHOCK_SCENARIOS[
+            DEFAULT_SHOCK_SCENARIO_KEY
+        ]
+
+        self.figure.text(
+            0.735,
+            0.94,
+            "Shock generator",
+            fontsize=14,
+            fontweight="bold",
+            ha="left",
+            va="top",
+        )
+
+        self.figure.text(
+            0.735,
+            0.905,
+            (
+                "Presets load exogenous inputs.\n"
+                "Severity scales only the next trigger."
+            ),
+            fontsize=9,
+            ha="left",
+            va="top",
+        )
+
+        button_y_positions = (
+            0.845,
+            0.800,
+            0.755,
+            0.710,
+            0.665,
+        )
+
+        self.scenario_buttons: dict[str, Button] = {}
+
+        for scenario_key, y_position in zip(
+            NAMED_SHOCK_SCENARIOS,
+            button_y_positions,
+            strict=True,
+        ):
+            button_axis = self.figure.add_axes(
+                [0.735, y_position, 0.23, 0.032]
+            )
+
+            button = Button(
+                button_axis,
+                SHOCK_BUTTON_LABELS[scenario_key],
+            )
+            button.label.set_fontsize(9)
+            button.on_clicked(
+                lambda _event, key=scenario_key: (
+                    self.load_shock_scenario(key)
+                )
+            )
+            self.scenario_buttons[scenario_key] = button
+
+        self.shock_config_text = self.figure.text(
+            0.735,
+            0.625,
+            "",
+            fontsize=10,
+            ha="left",
+            va="top",
+        )
+
+        severity_axis = self.figure.add_axes(
+            [0.805, 0.555, 0.145, 0.026]
+        )
+        risk_asset_axis = self.figure.add_axes(
+            [0.805, 0.480, 0.145, 0.026]
+        )
+        collateral_axis = self.figure.add_axes(
+            [0.805, 0.405, 0.145, 0.026]
+        )
+        dealer_axis = self.figure.add_axes(
+            [0.805, 0.330, 0.145, 0.026]
+        )
+        funding_axis = self.figure.add_axes(
+            [0.805, 0.255, 0.145, 0.026]
+        )
+        time_scale_axis = self.figure.add_axes(
+            [0.805, 0.180, 0.145, 0.026]
+        )
+
+        self.severity_slider = Slider(
+            ax=severity_axis,
+            label="Severity",
+            valmin=0.25,
+            valmax=2.0,
+            valinit=DEFAULT_SHOCK_SEVERITY,
+            valstep=0.05,
+        )
+
+        self.risk_asset_slider = Slider(
+            ax=risk_asset_axis,
+            label="Risk asset (prop.)",
+            valmin=-1.0,
+            valmax=0.0,
+            valinit=default_scenario.risk_asset_price_change,
+            valstep=0.05,
+        )
+
+        self.collateral_slider = Slider(
+            ax=collateral_axis,
+            label="Collateral (prop.)",
+            valmin=-0.75,
+            valmax=0.0,
+            valinit=default_scenario.collateral_value_change,
+            valstep=0.05,
+        )
+
+        self.dealer_slider = Slider(
+            ax=dealer_axis,
+            label="Dealer cap. (prop.)",
+            valmin=-1.0,
+            valmax=0.0,
+            valinit=default_scenario.dealer_capacity_change,
+            valstep=0.05,
+        )
+
+        self.funding_slider = Slider(
+            ax=funding_axis,
+            label="Funding stress (add.)",
+            valmin=0.0,
+            valmax=0.80,
+            valinit=(
+                default_scenario.dollar_funding_stress_change
+            ),
+            valstep=0.05,
+        )
+
+        self.time_scale_slider = Slider(
+            ax=time_scale_axis,
+            label="Timescale (yr)",
+            valmin=0.02,
+            valmax=0.30,
+            valinit=default_scenario.time_scale,
+            valstep=0.01,
+        )
+
+        for slider in (
+            self.severity_slider,
+            self.risk_asset_slider,
+            self.collateral_slider,
+            self.dealer_slider,
+            self.funding_slider,
+            self.time_scale_slider,
+        ):
+            slider.label.set_fontsize(9)
+            slider.valtext.set_fontsize(9)
+
+        self.severity_slider.on_changed(
+            self.on_severity_change
+        )
+
+        for slider in (
+            self.risk_asset_slider,
+            self.collateral_slider,
+            self.dealer_slider,
+            self.funding_slider,
+            self.time_scale_slider,
+        ):
+            slider.on_changed(
+                self.on_shock_component_change
+            )
 
     def _record_current_state(self) -> None:
         """Append the current simulator state to the visible history."""
@@ -254,26 +428,88 @@ class RealtimeFinancialDemo:
 
         self.shock_markers.clear()
 
-    def trigger_crisis(self) -> None:
-        """Inject a severity-scaled systemic crisis."""
+    def _current_shock_scenario(self) -> ShockScenario:
+        """Read the advanced controls as one validated shock composition."""
+
+        return ShockScenario(
+            label=self.shock_configuration_label,
+            time_scale=float(self.time_scale_slider.val),
+            risk_asset_price_change=float(
+                self.risk_asset_slider.val
+            ),
+            collateral_value_change=float(
+                self.collateral_slider.val
+            ),
+            dealer_capacity_change=float(
+                self.dealer_slider.val
+            ),
+            dollar_funding_stress_change=float(
+                self.funding_slider.val
+            ),
+        )
+
+    def trigger_configured_shock(self) -> None:
+        """Inject the currently configured exogenous disturbance."""
 
         shock_time = self.simulator.current_time
-        severity = self.shock_severity
+        scenario = self._current_shock_scenario()
 
         self.simulator.trigger_shock(
-            time_scale=0.08,
-            risk_asset_price_change=-0.40 * severity,
-            collateral_value_change=-0.15 * severity,
-            dealer_capacity_change=-0.35 * severity,
-            dollar_funding_stress_change=0.30 * severity,
+            **scenario.trigger_arguments(
+                self.shock_severity
+            )
         )
 
         self._add_shock_markers(shock_time)
 
+    def trigger_crisis(self) -> None:
+        """Backward-compatible alias for the configured shock trigger."""
+
+        self.trigger_configured_shock()
+
+    def load_shock_scenario(self, scenario_key: str) -> None:
+        """Populate the advanced controls from a named shock preset."""
+
+        scenario = NAMED_SHOCK_SCENARIOS[scenario_key]
+        self._loading_shock_preset = True
+
+        try:
+            self.risk_asset_slider.set_val(
+                scenario.risk_asset_price_change
+            )
+            self.collateral_slider.set_val(
+                scenario.collateral_value_change
+            )
+            self.dealer_slider.set_val(
+                scenario.dealer_capacity_change
+            )
+            self.funding_slider.set_val(
+                scenario.dollar_funding_stress_change
+            )
+            self.time_scale_slider.set_val(
+                scenario.time_scale
+            )
+        finally:
+            self._loading_shock_preset = False
+
+        self.shock_configuration_label = scenario.label
+        self._refresh_plot()
+        self.figure.canvas.draw_idle()
+
     def on_severity_change(self, value: float) -> None:
-        """Update the size applied to future shock triggers."""
+        """Update the overall multiplier applied to future shock triggers."""
 
         self.shock_severity = float(value)
+        self._refresh_plot()
+        self.figure.canvas.draw_idle()
+
+    def on_shock_component_change(self, _value: float) -> None:
+        """Mark manually edited preset components as a custom composition."""
+
+        if self._loading_shock_preset:
+            return
+
+        self.shock_configuration_label = "Custom"
         self._refresh_plot()
         self.figure.canvas.draw_idle()
 
@@ -376,6 +612,9 @@ class RealtimeFinancialDemo:
             status += f"   ERROR: {self.error_message}"
 
         self.status_text.set_text(status)
+        self.shock_config_text.set_text(
+            f"Current composition: {self.shock_configuration_label}"
+        )
 
     def update(self, _frame_index: int):
         """Advance the simulator and redraw the graph."""
@@ -397,6 +636,7 @@ class RealtimeFinancialDemo:
             *self.balance_lines.values(),
             *self.response_lines.values(),
             self.status_text,
+            self.shock_config_text,
         )
 
     def on_key_press(self, event) -> None:
@@ -406,7 +646,7 @@ class RealtimeFinancialDemo:
             self.running = not self.running
 
         elif event.key in {"s", "S"}:
-            self.trigger_crisis()
+            self.trigger_configured_shock()
 
         elif event.key in {"r", "R"}:
             self.reset()

@@ -9,13 +9,17 @@ import numpy as np
 
 from global_financial_dynamics.equilibrium import make_equilibrium_state
 from global_financial_dynamics.parameters import ModelParameters
-from global_financial_dynamics.shocks import CausalShockPulse
+from global_financial_dynamics.shocks import (
+    CausalShockPulse,
+    NAMED_SHOCK_SCENARIOS,
+)
 from global_financial_dynamics.simulation import SimulationResult, simulate
 from global_financial_dynamics.state import FinancialState
 
 
 SHOCK_START_TIME = 0.75
-SHOCK_TIME_SCALE = 0.08
+SHOCK_SCENARIO_KEY = "broad_systemic_crisis"
+SHOCK_SEVERITY = 1.25
 
 OUTPUT_DIRECTORY = Path("figures")
 OUTPUT_FILE = (
@@ -25,15 +29,17 @@ OUTPUT_FILE = (
 
 
 def make_crisis_shock() -> CausalShockPulse:
-    """Create an illustrative externally initiated financial shock."""
+    """Create a systemic preset strong enough to activate Fed support."""
+
+    scenario = NAMED_SHOCK_SCENARIOS[
+        SHOCK_SCENARIO_KEY
+    ]
 
     return CausalShockPulse(
         start_time=SHOCK_START_TIME,
-        time_scale=SHOCK_TIME_SCALE,
-        risk_asset_price_change=-0.40,
-        collateral_value_change=-0.15,
-        dealer_capacity_change=-0.35,
-        dollar_funding_stress_change=0.30,
+        **scenario.trigger_arguments(
+            SHOCK_SEVERITY
+        ),
     )
 
 
@@ -127,6 +133,14 @@ def print_summary(
     print(
         f"Shock begins:          "
         f"{SHOCK_START_TIME:.3f} years"
+    )
+    print(
+        f"Shock preset:          "
+        f"{NAMED_SHOCK_SCENARIOS[SHOCK_SCENARIO_KEY].label}"
+    )
+    print(
+        f"Shock severity:        "
+        f"{SHOCK_SEVERITY:.2f}×"
     )
 
     for name in series_names:
