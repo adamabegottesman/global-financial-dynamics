@@ -19,8 +19,10 @@ class FinancialState:
     Rates are represented as annual decimal fractions. For example, 0.04
     represents 4%.
 
-    Normalized quantities use 1.0 as their reference level. Funding stress
-    and liquidity support use 0.0 as their inactive reference level.
+    Normalized quantities use 1.0 as their reference level. ``global_leverage``
+    is currently interpreted as the normalized stock of leveraged exposure /
+    financing in use, rather than a literal debt-to-equity ratio. Funding
+    stress and liquidity support use 0.0 as their inactive reference level.
     """
 
     fed_policy_rate: float

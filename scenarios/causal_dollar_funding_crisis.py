@@ -20,6 +20,7 @@ from global_financial_dynamics.state import FinancialState
 SHOCK_START_TIME = 0.75
 SHOCK_SCENARIO_KEY = "broad_systemic_crisis"
 SHOCK_SEVERITY = 1.25
+SIMULATION_END_TIME = 6.0
 
 OUTPUT_DIRECTORY = Path("figures")
 OUTPUT_FILE = (
@@ -297,8 +298,8 @@ def main() -> None:
         equilibrium,
         parameters,
         shock_profile=shock,
-        end_time=5.0,
-        sample_count=1501,
+        end_time=SIMULATION_END_TIME,
+        sample_count=1801,
     )
 
     validate_crisis_response(

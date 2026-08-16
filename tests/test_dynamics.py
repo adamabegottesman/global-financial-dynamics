@@ -4,7 +4,10 @@ import unittest
 
 import numpy as np
 
-from global_financial_dynamics.dynamics import financial_dynamics
+from global_financial_dynamics.dynamics import (
+    financial_dynamics,
+    maximum_financeable_leverage,
+)
 from global_financial_dynamics.equilibrium import make_equilibrium_state
 from global_financial_dynamics.parameters import ModelParameters
 from global_financial_dynamics.shocks import CausalShockPulse
@@ -64,6 +67,73 @@ class FinancialDynamicsTests(unittest.TestCase):
         self.assertLess(
             derivative[index],
             0.0,
+        )
+
+    def test_equilibrium_has_financing_headroom(self) -> None:
+        financing_limit = maximum_financeable_leverage(
+            self.equilibrium,
+            self.parameters,
+        )
+
+        self.assertGreater(
+            financing_limit,
+            self.equilibrium.global_leverage,
+        )
+
+    def test_small_collateral_decline_stays_inside_financing_headroom(
+        self,
+    ) -> None:
+        state = self.state_with(
+            collateral_value=0.95,
+        )
+
+        derivative = self.derivative(state)
+        leverage_index = FinancialState.NAMES.index(
+            "global_leverage"
+        )
+
+        self.assertAlmostEqual(
+            derivative[leverage_index],
+            0.0,
+        )
+
+    def test_collateral_breach_forces_deleveraging(self) -> None:
+        state = self.state_with(
+            collateral_value=0.80,
+        )
+
+        derivative = self.derivative(state)
+        leverage_index = FinancialState.NAMES.index(
+            "global_leverage"
+        )
+
+        self.assertLess(
+            derivative[leverage_index],
+            0.0,
+        )
+
+    def test_forced_deleveraging_creates_asset_sale_pressure(self) -> None:
+        constrained_state = self.state_with(
+            collateral_value=0.80,
+        )
+        unconstrained_state = self.state_with(
+            collateral_value=1.0,
+        )
+
+        risk_index = FinancialState.NAMES.index(
+            "risk_asset_price"
+        )
+
+        constrained_change = self.derivative(
+            constrained_state
+        )[risk_index]
+        unconstrained_change = self.derivative(
+            unconstrained_state
+        )[risk_index]
+
+        self.assertLess(
+            constrained_change,
+            unconstrained_change,
         )
 
     def test_small_asset_decline_recovers(self) -> None:

@@ -12,6 +12,7 @@ from matplotlib.widgets import Button, Slider
 # Reserve plain S for triggering shocks while retaining Ctrl+S to save.
 mpl.rcParams["keymap.save"] = ["ctrl+s"]
 
+from global_financial_dynamics.dynamics import maximum_financeable_leverage
 from global_financial_dynamics.equilibrium import make_equilibrium_state
 from global_financial_dynamics.parameters import ModelParameters
 from global_financial_dynamics.realtime import RealtimeSimulator
@@ -97,6 +98,10 @@ class RealtimeFinancialDemo:
             for name in FinancialState.NAMES
         }
 
+        self.financing_limit_history: deque[float] = deque(
+            maxlen=MAX_HISTORY_SAMPLES
+        )
+
         self.shock_markers = []
 
         self.figure, axes = plt.subplots(
@@ -144,10 +149,18 @@ class RealtimeFinancialDemo:
             for name in RESPONSE_STATE_NAMES
         }
 
+        self.financing_limit_line = self.balance_axis.plot(
+            [],
+            [],
+            linewidth=2.0,
+            linestyle="--",
+            label="Collateral financing limit",
+        )[0]
+
         self.balance_axis.axhline(
             1.0,
             linewidth=2.0,
-            linestyle="--",
+            linestyle=":",
             label="Reference level",
         )
 
@@ -402,6 +415,13 @@ class RealtimeFinancialDemo:
         for name, value in state.as_dict().items():
             self.state_history[name].append(value)
 
+        self.financing_limit_history.append(
+            maximum_financeable_leverage(
+                state,
+                self.parameters,
+            )
+        )
+
     def _add_shock_markers(self, time: float) -> None:
         """Mark a newly triggered shock on both graph panels."""
 
@@ -524,6 +544,8 @@ class RealtimeFinancialDemo:
         for history in self.state_history.values():
             history.clear()
 
+        self.financing_limit_history.clear()
+
         self._clear_shock_markers()
         self._record_current_state()
         self._refresh_plot()
@@ -544,6 +566,11 @@ class RealtimeFinancialDemo:
                 time_values,
                 list(self.state_history[name]),
             )
+
+        self.financing_limit_line.set_data(
+            time_values,
+            list(self.financing_limit_history),
+        )
 
         current_time = self.simulator.current_time
 
@@ -566,6 +593,9 @@ class RealtimeFinancialDemo:
             for name in BALANCE_STATE_NAMES
             for value in self.state_history[name]
         ]
+        balance_values.extend(
+            self.financing_limit_history
+        )
 
         if balance_values:
             minimum_balance = min(balance_values)
@@ -634,6 +664,7 @@ class RealtimeFinancialDemo:
 
         return (
             *self.balance_lines.values(),
+            self.financing_limit_line,
             *self.response_lines.values(),
             self.status_text,
             self.shock_config_text,

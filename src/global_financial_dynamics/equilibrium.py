@@ -12,7 +12,7 @@ def make_equilibrium_state(
     """Create the reference state implied by the model parameters.
 
     The initial model uses normalized values of 1.0 for asset prices,
-    collateral, leverage capacity, and dealer capacity.
+    collateral, leveraged exposure, and dealer capacity.
 
     Dollar funding stress and Federal Reserve liquidity support are zero in
     equilibrium because no funding disruption is present.

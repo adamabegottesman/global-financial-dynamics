@@ -43,6 +43,11 @@ class ModelParameters:
     leverage_stress_sensitivity: float = 2.0
     leverage_stress_threshold: float = 1.05
 
+    # Collateral financing constraint
+    collateral_financing_headroom: float = 0.10
+    forced_deleveraging_speed: float = 12.0
+    risk_asset_forced_sale_sensitivity: float = 0.8
+
     # Dollar funding stress
     funding_stress_decay_speed: float = 4.0
     funding_stress_leverage_sensitivity: float = 2.0
@@ -67,6 +72,7 @@ class ModelParameters:
         "risk_asset_recovery_speed",
         "collateral_adjustment_speed",
         "leverage_adjustment_speed",
+        "forced_deleveraging_speed",
         "funding_stress_decay_speed",
         "dealer_capacity_recovery_speed",
         "fed_support_response_speed",
@@ -79,6 +85,8 @@ class ModelParameters:
         "target_leverage",
         "leverage_stress_sensitivity",
         "leverage_stress_threshold",
+        "collateral_financing_headroom",
+        "risk_asset_forced_sale_sensitivity",
         "collateral_stress_threshold",
         "funding_stress_leverage_sensitivity",
         "funding_stress_collateral_sensitivity",

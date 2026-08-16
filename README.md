@@ -12,6 +12,7 @@ The first model will focus on:
 - the US Treasury market;
 - global banks and leveraged investors;
 - global risk-asset prices and collateral;
+- collateral-backed financing limits and forced deleveraging;
 - central-bank liquidity intervention.
 
 Later stages will add:

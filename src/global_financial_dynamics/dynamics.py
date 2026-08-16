@@ -82,6 +82,25 @@ def _enforce_boundary_derivatives(
     return corrected
 
 
+def maximum_financeable_leverage(
+    state: FinancialState,
+    parameters: ModelParameters,
+) -> float:
+    """Return the collateral-backed ceiling on leveraged exposure.
+
+    ``global_leverage`` is a normalized stock of leveraged exposure in use.
+    At the reference state, collateral provides a configurable amount of
+    financing headroom above that exposure. As collateral loses value, the
+    amount of exposure that can remain financed falls proportionally.
+    """
+
+    return (
+        parameters.target_leverage
+        * (1.0 + parameters.collateral_financing_headroom)
+        * state.collateral_value
+    )
+
+
 def financial_dynamics(
     time: float,
     state_vector: FloatArray,
@@ -144,6 +163,21 @@ def financial_dynamics(
         - equilibrium_treasury_yield
     )
 
+    financing_leverage_limit = maximum_financeable_leverage(
+        state,
+        parameters,
+    )
+
+    financing_constraint_breach = _positive_part(
+        state.global_leverage
+        - financing_leverage_limit
+    )
+
+    forced_deleveraging_rate = (
+        parameters.forced_deleveraging_speed
+        * financing_constraint_breach
+    )
+
     risk_asset_return = (
         parameters.risk_asset_recovery_speed
         * (1.0 - state.risk_asset_price)
@@ -151,6 +185,8 @@ def financial_dynamics(
         * excess_treasury_yield
         - parameters.risk_asset_stress_sensitivity
         * state.dollar_funding_stress
+        - parameters.risk_asset_forced_sale_sensitivity
+        * forced_deleveraging_rate
     )
 
     risk_asset_price_change = (
@@ -180,12 +216,17 @@ def financial_dynamics(
         )
     )
 
-    global_leverage_change = (
+    voluntary_leverage_change = (
         parameters.leverage_adjustment_speed
         * (
             desired_leverage
             - state.global_leverage
         )
+    )
+
+    global_leverage_change = (
+        voluntary_leverage_change
+        - forced_deleveraging_rate
     )
 
     excess_leverage = _positive_part(

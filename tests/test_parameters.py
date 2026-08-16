@@ -62,6 +62,16 @@ class ModelParametersTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ModelParameters(dealer_stress_threshold=1.1)
 
+    def test_negative_financing_headroom_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            ModelParameters(collateral_financing_headroom=-0.01)
+
+    def test_nonpositive_forced_deleveraging_speed_is_rejected(
+        self,
+    ) -> None:
+        with self.assertRaises(ValueError):
+            ModelParameters(forced_deleveraging_speed=0.0)
+
     def test_parameters_can_be_exported_as_dictionary(self) -> None:
         parameters = ModelParameters()
         values = parameters.as_dict()
