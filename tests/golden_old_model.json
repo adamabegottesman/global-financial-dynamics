@@ -1,0 +1,377 @@
+[
+ {
+  "scenario": "risk_asset_crash",
+  "severity": 0.5,
+  "peak_stress": 0.028084781650585217,
+  "min_price": 0.8130397906937867,
+  "min_leverage": 0.9039441181067011,
+  "min_dealer": 0.9907232894725415,
+  "peak_support": 0.0,
+  "final": [
+   0.9611043318305948,
+   0.99147922078585,
+   1.3142389644667413e-05,
+   0.9995145279019519
+  ]
+ },
+ {
+  "scenario": "risk_asset_crash",
+  "severity": 1.0,
+  "peak_stress": 0.23248466733591333,
+  "min_price": 0.5874340676886253,
+  "min_leverage": 0.6125598869940079,
+  "min_dealer": 0.9155787131421174,
+  "peak_support": 0.04567431901440348,
+  "final": [
+   0.7662602573737045,
+   0.6875840938134625,
+   0.11058792829744046,
+   0.9357562676496202
+  ]
+ },
+ {
+  "scenario": "risk_asset_crash",
+  "severity": 1.5,
+  "peak_stress": 0.32201336279926757,
+  "min_price": 0.44010374018487924,
+  "min_leverage": 0.49026618759623836,
+  "min_dealer": 0.9084729196675585,
+  "peak_support": 0.20256494851612847,
+  "final": [
+   0.6453004729886398,
+   0.5819535879961842,
+   0.20262783265684217,
+   0.9183057720691347
+  ]
+ },
+ {
+  "scenario": "risk_asset_crash",
+  "severity": 2.0,
+  "peak_stress": 0.3730537171391165,
+  "min_price": 0.33681230995415634,
+  "min_leverage": 0.38387148763466866,
+  "min_dealer": 0.9044040271854163,
+  "peak_support": 0.29448723928842224,
+  "final": [
+   0.5423385263898103,
+   0.529178152168827,
+   0.24759794175169925,
+   0.9192689484301426
+  ]
+ },
+ {
+  "scenario": "risk_asset_crash",
+  "severity": 3.0,
+  "peak_stress": 0.4323824912520016,
+  "min_price": 0.20571735690483015,
+  "min_leverage": 0.24962829555056856,
+  "min_dealer": 0.9000804445281694,
+  "peak_support": 0.3964248915755506,
+  "final": [
+   0.28989497583283874,
+   0.3267330150012629,
+   0.33440717513516993,
+   0.9182399250937485
+  ]
+ },
+ {
+  "scenario": "dollar_funding_shortage",
+  "severity": 0.5,
+  "peak_stress": 0.07519766747498273,
+  "min_price": 0.9806009854979535,
+  "min_leverage": 0.9369531206012213,
+  "min_dealer": 0.9825886136692421,
+  "peak_support": 0.0,
+  "final": [
+   0.9967892376248669,
+   0.9970354938403533,
+   7.33279223009799e-07,
+   0.9998424485274653
+  ]
+ },
+ {
+  "scenario": "dollar_funding_shortage",
+  "severity": 1.0,
+  "peak_stress": 0.15039533494257123,
+  "min_price": 0.9614932340923444,
+  "min_leverage": 0.8810724103195855,
+  "min_dealer": 0.9655922456591663,
+  "peak_support": 0.0,
+  "final": [
+   0.993514268792094,
+   0.9942662279647188,
+   1.4665273291634433e-06,
+   0.9996885885336133
+  ]
+ },
+ {
+  "scenario": "dollar_funding_shortage",
+  "severity": 1.5,
+  "peak_stress": 0.22531437901725151,
+  "min_price": 0.9432391129399346,
+  "min_leverage": 0.833044300997633,
+  "min_dealer": 0.949881613905227,
+  "peak_support": 0.011910113723750811,
+  "final": [
+   0.9903281652505402,
+   0.9918785667709954,
+   2.091387376285515e-06,
+   0.9995567303117316
+  ]
+ },
+ {
+  "scenario": "dollar_funding_shortage",
+  "severity": 2.0,
+  "peak_stress": 0.2972416462185603,
+  "min_price": 0.9285275129589389,
+  "min_leverage": 0.7989362339293986,
+  "min_dealer": 0.9394430913189651,
+  "peak_support": 0.0694494960911087,
+  "final": [
+   0.988001521178671,
+   0.990804168279167,
+   2.1113509622041684e-06,
+   0.9995323067887499
+  ]
+ },
+ {
+  "scenario": "dollar_funding_shortage",
+  "severity": 3.0,
+  "peak_stress": 0.4338361185936492,
+  "min_price": 0.9043140229002585,
+  "min_leverage": 0.7514089393047977,
+  "min_dealer": 0.9243136777766386,
+  "peak_support": 0.19218291695304318,
+  "final": [
+   0.9845098875909375,
+   0.9901549726471421,
+   1.6812649087767543e-06,
+   0.9995857310470142
+  ]
+ },
+ {
+  "scenario": "dealer_balance_sheet_crisis",
+  "severity": 0.5,
+  "peak_stress": 0.0,
+  "min_price": 1.0,
+  "min_leverage": 0.9495037762278109,
+  "min_dealer": 0.8952770505373729,
+  "peak_support": 0.0,
+  "final": [
+   1.0,
+   0.9962281470535561,
+   0.0,
+   0.9996539937453579
+  ]
+ },
+ {
+  "scenario": "dealer_balance_sheet_crisis",
+  "severity": 1.0,
+  "peak_stress": 0.0,
+  "min_price": 1.0,
+  "min_leverage": 0.9055380170530798,
+  "min_dealer": 0.8040377808802373,
+  "peak_support": 0.0,
+  "final": [
+   1.0,
+   0.9929697083936977,
+   0.0,
+   0.9993561756811202
+  ]
+ },
+ {
+  "scenario": "dealer_balance_sheet_crisis",
+  "severity": 1.5,
+  "peak_stress": 0.03142512295371724,
+  "min_price": 0.9920512626606738,
+  "min_leverage": 0.8462443749044553,
+  "min_dealer": 0.7236051457061101,
+  "peak_support": 0.0,
+  "final": [
+   0.9985509037585854,
+   0.9889022542932043,
+   5.082977254105846e-07,
+   0.9990270694409543
+  ]
+ },
+ {
+  "scenario": "dealer_balance_sheet_crisis",
+  "severity": 2.0,
+  "peak_stress": 0.06800473508905654,
+  "min_price": 0.9799525738228194,
+  "min_leverage": 0.7859213015287154,
+  "min_dealer": 0.6528810326548199,
+  "peak_support": 0.0,
+  "final": [
+   0.9961617995107663,
+   0.9845217390372553,
+   1.560863011069804e-06,
+   0.9986849200803799
+  ]
+ },
+ {
+  "scenario": "dealer_balance_sheet_crisis",
+  "severity": 3.0,
+  "peak_stress": 0.1306781736264262,
+  "min_price": 0.9562405128407196,
+  "min_leverage": 0.6914466995920119,
+  "min_dealer": 0.5366021666772123,
+  "peak_support": 0.0,
+  "final": [
+   0.9909661552353879,
+   0.976728124673938,
+   4.522761302833551e-06,
+   0.998065965326739
+  ]
+ },
+ {
+  "scenario": "collateral_shock",
+  "severity": 0.5,
+  "peak_stress": 0.0,
+  "min_price": 1.0,
+  "min_leverage": 1.0,
+  "min_dealer": 1.0,
+  "peak_support": 0.0,
+  "final": [
+   1.0,
+   1.0,
+   0.0,
+   1.0
+  ]
+ },
+ {
+  "scenario": "collateral_shock",
+  "severity": 1.0,
+  "peak_stress": 0.0,
+  "min_price": 1.0,
+  "min_leverage": 1.0,
+  "min_dealer": 1.0,
+  "peak_support": 0.0,
+  "final": [
+   1.0,
+   1.0,
+   0.0,
+   1.0
+  ]
+ },
+ {
+  "scenario": "collateral_shock",
+  "severity": 1.5,
+  "peak_stress": 0.0,
+  "min_price": 0.9787689450975853,
+  "min_leverage": 0.9747518316239452,
+  "min_dealer": 1.0,
+  "peak_support": 0.0,
+  "final": [
+   0.9980087715129128,
+   0.9997135253809897,
+   0.0,
+   1.0
+  ]
+ },
+ {
+  "scenario": "collateral_shock",
+  "severity": 2.0,
+  "peak_stress": 0.006025852397075083,
+  "min_price": 0.9460475777138515,
+  "min_leverage": 0.935223106097254,
+  "min_dealer": 0.9989807991229113,
+  "peak_support": 0.0,
+  "final": [
+   0.9944962786794935,
+   0.999067937806909,
+   4.4376627710130345e-08,
+   0.9999905172530885
+  ]
+ },
+ {
+  "scenario": "collateral_shock",
+  "severity": 3.0,
+  "peak_stress": 0.05422611007314159,
+  "min_price": 0.8858222068450191,
+  "min_leverage": 0.8532610404060275,
+  "min_dealer": 0.9873887274864376,
+  "peak_support": 0.0,
+  "final": [
+   0.98561379160002,
+   0.9959523717339864,
+   7.420484285988344e-07,
+   0.9998641430223724
+  ]
+ },
+ {
+  "scenario": "broad_systemic_crisis",
+  "severity": 0.5,
+  "peak_stress": 0.07519766865770584,
+  "min_price": 0.8395906175256672,
+  "min_leverage": 0.8915150432139943,
+  "min_dealer": 0.8846652785714884,
+  "peak_support": 0.0,
+  "final": [
+   0.977884561282775,
+   0.9933402758292191,
+   8.328062278237969e-07,
+   0.999498476155567
+  ]
+ },
+ {
+  "scenario": "broad_systemic_crisis",
+  "severity": 1.0,
+  "peak_stress": 0.17916165206527443,
+  "min_price": 0.6623262532108849,
+  "min_leverage": 0.6609575415766978,
+  "min_dealer": 0.7850563029367185,
+  "peak_support": 0.0,
+  "final": [
+   0.8701823640185059,
+   0.8513813342124935,
+   0.012330072250773903,
+   0.9764134072246506
+  ]
+ },
+ {
+  "scenario": "broad_systemic_crisis",
+  "severity": 1.5,
+  "peak_stress": 0.3205476671259509,
+  "min_price": 0.5043262096616697,
+  "min_leverage": 0.5328492952891506,
+  "min_dealer": 0.7000649437623256,
+  "peak_support": 0.17004420091074654,
+  "final": [
+   0.7207482585067019,
+   0.6347804362124492,
+   0.15210445562199248,
+   0.9234147771240198
+  ]
+ },
+ {
+  "scenario": "broad_systemic_crisis",
+  "severity": 2.0,
+  "peak_stress": 0.4284625899475722,
+  "min_price": 0.3840968162750719,
+  "min_leverage": 0.43408003342094537,
+  "min_dealer": 0.6322128472096818,
+  "peak_support": 0.30107118187608,
+  "final": [
+   0.6224524417903823,
+   0.5699445859268408,
+   0.21338636158934274,
+   0.9186126860090157
+  ]
+ },
+ {
+  "scenario": "broad_systemic_crisis",
+  "severity": 3.0,
+  "peak_stress": 0.6102306951004594,
+  "min_price": 0.22823371151794522,
+  "min_leverage": 0.27789588143024757,
+  "min_dealer": 0.5283931358098958,
+  "peak_support": 0.4773991907413023,
+  "final": [
+   0.3440065340671647,
+   0.3781419195284369,
+   0.31789549210664747,
+   0.9183987587632656
+  ]
+ }
+]
